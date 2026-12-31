@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Airdrop Rain</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(170deg,#082f49,#0c4a6e 50%,#172554);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}h1{margin:4px 0;font-size:30px}.sub{opacity:.9;margin:0 0 10px;text-align:center}#hud{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;justify-content:center}.pill{background:#ffffff22;border:1px solid #ffffff44;padding:6px 14px;border-radius:999px;font-weight:700}canvas{width:min(96vw,480px);height:min(62vh,520px);background:linear-gradient(#0ea5e9,#1e3a8a);border-radius:20px;box-shadow:0 18px 50px #0008;touch-action:none;cursor:pointer}button{margin-top:12px;background:linear-gradient(90deg,#38bdf8,#818cf8);color:#082f49;border:0;padding:14px 34px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer}button:active{transform:scale(.96)}</style></head><body><h1>🪂 Airdrop Rain</h1><p class="sub">Slide the basket to catch parachute airdrops. Chain catches for COMBO multipliers!</p><div id="hud"><span class="pill">⭐ <span id="score">0</span></span><span class="pill">🔥 Combo x<span id="combo">1</span></span><span class="pill">⏱️ <span id="time">45</span>s</span></div><canvas id="c" width="480" height="520"></canvas><button id="btn">▶ Start the Rain</button><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),btn=document.getElementById('btn');
+const scoreEl=document.getElementById('score'),comboEl=document.getElementById('combo'),timeEl=document.getElementById('time');
+let run=false,score=0,combo=0,bestCombo=0,time=45,frame=0,drops=[],parts=[],floats=[],spawn=0,clouds=Array.from({length:7},(_,i)=>({x:Math.random()*480,y:20+i*55,s:.6+Math.random()}));
+let basket={x:240,tx:240};
+const gifts=[{e:'🎁',v:10,c:'#f472b6'},{e:'📦',v:10,c:'#fbbf24'},{e:'💎',v:25,c:'#67e8f9'},{e:'🪙',v:15,c:'#fde047'},{e:'⭐',v:20,c:'#facc15'}];
+function hud(){scoreEl.textContent=score;comboEl.textContent=Math.min(8,1+Math.floor(combo/3));timeEl.textContent=Math.ceil(time);}
+function start(){score=0;combo=0;bestCombo=0;time=45;drops=[];parts=[];floats=[];run=true;btn.textContent='🧺 Catch them all!';hud();}
+btn.onclick=()=>{if(!run)start()};
+function move(e){let r=cv.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX);basket.tx=Math.max(52,Math.min(428,(cx-r.left)/r.width*480));}
+cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',e=>{move(e);if(!run)start()});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')basket.tx=Math.max(52,basket.tx-42);if(e.key==='ArrowRight')basket.tx=Math.min(428,basket.tx+42);if(e.code==='Space'&&!run)start();});
+function draw(){x.clearRect(0,0,480,520);let g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#38bdf8');g.addColorStop(.55,'#2563eb');g.addColorStop(1,'#172554');x.fillStyle=g;x.fillRect(0,0,480,520);
+// sun + rays
+x.save();x.translate(62,62);x.rotate(frame/240);x.strokeStyle='#fde68a88';x.lineWidth=5;for(let i=0;i<8;i++){x.beginPath();x.moveTo(0,-38);x.lineTo(0,-52);x.stroke();x.rotate(Math.PI/4);}x.restore();
+x.fillStyle='#fde047';x.beginPath();x.arc(62,62,30,0,7);x.fill();x.font='24px Arial';x.textAlign='center';x.fillText('😎',62,71);
+clouds.forEach(cl=>{let cx=((cl.x+frame*.45*cl.s)%580)-50;x.fillStyle='#ffffffdd';x.beginPath();x.ellipse(cx,cl.y,42*cl.s,17*cl.s,0,0,7);x.ellipse(cx+28*cl.s,cl.y+5,30*cl.s,13*cl.s,0,0,7);x.ellipse(cx-30*cl.s,cl.y+6,28*cl.s,12*cl.s,0,0,7);x.fill();});
+// rain streaks
+x.strokeStyle='#bae6fd66';x.lineWidth=2;for(let i=0;i<26;i++){let rx=(i*67+frame*3)%480,ry=(i*97+frame*9)%520;x.beginPath();x.moveTo(rx,ry);x.lineTo(rx-5,ry+17);x.stroke();}
+drops.forEach(d=>{let sway=Math.sin(frame/11+d.phase)*13,px=d.x+sway;x.save();x.translate(px,d.y);
+// parachute
+x.fillStyle=d.g.c;x.beginPath();x.arc(0,-16,27,Math.PI,0);x.fill();x.fillStyle='#ffffffaa';x.beginPath();x.arc(0,-16,27,Math.PI*1.25,Math.PI*1.75);x.lineTo(0,-16);x.fill();
+x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(-26,-16);x.lineTo(-8,12);x.moveTo(26,-16);x.lineTo(8,12);x.moveTo(0,-43);x.lineTo(0,10);x.stroke();
+x.font='34px Arial';x.textAlign='center';x.fillText(d.g.e,0,30);x.restore();d.px=px;});
+parts.forEach(p=>{x.globalAlpha=p.life/30;x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,4.5,0,7);x.fill();});x.globalAlpha=1;
+floats.forEach(f=>{x.globalAlpha=Math.min(1,f.life/22);x.fillStyle='#fff';x.font='900 21px Arial';x.textAlign='center';x.fillText(f.txt,f.x,f.y);});x.globalAlpha=1;
+// ground
+x.fillStyle='#14532d';x.beginPath();x.ellipse(240,545,330,55,0,0,7);x.fill();x.font='22px Arial';x.fillText('🌷 🌻 🌷 🌻 🌷',240,512);
+// basket
+let tilt=(basket.tx-basket.x)*.004,bob=Math.sin(frame/6)*2.5;x.save();x.translate(basket.x,462+bob);x.rotate(tilt);
+let bg=x.createLinearGradient(-54,0,54,0);bg.addColorStop(0,'#92400e');bg.addColorStop(.5,'#d97706');bg.addColorStop(1,'#92400e');x.fillStyle=bg;x.beginPath();x.moveTo(-58,-18);x.lineTo(58,-18);x.lineTo(44,36);x.lineTo(-44,36);x.closePath();x.fill();
+x.strokeStyle='#78350f';x.lineWidth=3;[-32,-11,11,32].forEach(lx=>{x.beginPath();x.moveTo(lx,-17);x.lineTo(lx*.78,35);x.stroke();});x.beginPath();x.moveTo(-54,2);x.lineTo(54,2);x.stroke();
+x.fillStyle='#451a03';x.beginPath();x.ellipse(0,-18,58,11,0,0,7);x.fill();x.restore();
+x.font='30px Arial';x.textAlign='center';x.fillText('🦊',basket.x,428+bob);
+if(combo>=3&&run){x.fillStyle='#fde047';x.font='900 25px Arial';x.fillText('🔥 COMBO x'+Math.min(8,1+Math.floor(combo/3)),240,42+Math.sin(frame/6)*3);}
+if(!run){x.fillStyle='#082f4999';x.fillRect(0,0,480,520);x.fillStyle='#fff';x.textAlign='center';x.font='900 34px Arial';x.fillText(time<=0?'🏁 Rain Over!':'Airdrop Rain',240,215);x.font='20px Arial';x.fillText(time<=0?'Score: '+score+' · Best combo: '+bestCombo:'Catch 🎁📦💎🪙⭐ without missing!',240,258);x.fillText('Every 3 catches raise your multiplier',240,292);}}
+let last=performance.now();
+function step(now){frame++;let dt=Math.min(.05,(now-last)/1000);last=now;basket.x+=(basket.tx-basket.x)*.22;
+if(run){time-=dt;spawn-=dt;if(spawn<=0){spawn=Math.max(.42,.8-(45-time)/90);drops.push({x:45+Math.random()*390,y:-55,vy:1.7+Math.random()*1.4+(45-time)/40,g:gifts[Math.floor(Math.random()*gifts.length)],phase:Math.random()*7,px:0});}
+drops.forEach(d=>d.y+=d.vy);
+drops=drops.filter(d=>{if(d.y>432&&d.y<478&&Math.abs((d.px||d.x)-basket.x)<64){combo++;bestCombo=Math.max(bestCombo,combo);let mult=Math.min(8,1+Math.floor(combo/3)),pts=d.g.v*mult;score+=pts;floats.push({x:basket.x,y:415,txt:'+'+pts+(mult>1?' x'+mult:''),life:38});for(let i=0;i<12;i++)parts.push({x:basket.x,y:445,vx:(Math.random()-.5)*7,vy:-Math.random()*6-1,life:30,col:d.g.c});hud();return false;}
+if(d.y>530){if(combo>=3)floats.push({x:d.x,y:470,txt:'💔 combo lost',life:38});combo=0;hud();return false;}return true;});
+if(time<=0){time=0;run=false;btn.textContent='🔁 Play Again';}hud();}
+parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life--;});parts=parts.filter(p=>p.life>0);
+floats.forEach(f=>{f.y-=.9;f.life--;});floats=floats.filter(f=>f.life>0);
+draw();requestAnimationFrame(step);}
+hud();requestAnimationFrame(step);
+</script></body></html>
