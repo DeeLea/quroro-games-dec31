@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Candle Clash</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(165deg,#020617,#0f172a 55%,#052e16);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}h1{margin:4px 0;font-size:30px}.sub{opacity:.88;margin:0 0 10px;text-align:center}#hud{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;justify-content:center}.pill{background:#ffffff18;border:1px solid #ffffff33;padding:6px 14px;border-radius:999px;font-weight:700}canvas{width:min(96vw,480px);height:min(54vh,440px);background:#020617;border:1px solid #1e293b;border-radius:20px;box-shadow:0 18px 50px #0008}#row{display:flex;gap:14px;margin-top:14px}button{border:0;padding:15px 30px;border-radius:16px;font-size:19px;font-weight:900;cursor:pointer;color:#fff;transition:transform .12s}button:active{transform:scale(.94)}button:disabled{opacity:.4;cursor:default}#up{background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 8px 24px #22c55e55}#down{background:linear-gradient(180deg,#f43f5e,#be123c);box-shadow:0 8px 24px #f43f5e55}#msg{min-height:28px;font-size:19px;font-weight:800;margin:12px 0 0;text-align:center}@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}.pop{animation:pop .45s ease}</style></head><body><h1>🕯️ Candle Clash</h1><p class="sub">Will the next 10-second candle close UP or DOWN? Call it!</p><div id="hud"><span class="pill">⭐ <span id="score">0</span></span><span class="pill">🔥 Streak <span id="streak">0</span></span><span class="pill">🎯 Round <span id="round">1</span>/10</span><span class="pill">⏱️ <span id="time">10.0</span>s</span></div><canvas id="c" width="480" height="440"></canvas><div id="row"><button id="up">📈 UP</button><button id="down">📉 DOWN</button></div><p id="msg">Pick UP or DOWN to start the candle!</p><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),upB=document.getElementById('up'),downB=document.getElementById('down'),msg=document.getElementById('msg');
+let score=0,streak=0,round=1,phase='pick',t=0,price=100,open=100,hi=100,lo=100,pick=null,candles=[],frame=0,drift=0,parts=[];
+for(let i=0;i<9;i++){let o=price,c=o+(Math.random()*6-3);candles.push({o,c,h:Math.max(o,c)+Math.random()*2,l:Math.min(o,c)-Math.random()*2});price=c;}
+open=hi=lo=price;
+function hud(){document.getElementById('score').textContent=score;document.getElementById('streak').textContent=streak;document.getElementById('round').textContent=Math.min(round,10);document.getElementById('time').textContent=Math.max(0,10-t).toFixed(1);}
+function choose(dir){if(phase==='done'){score=0;streak=0;round=1;phase='pick';msg.textContent='Pick UP or DOWN to start the candle!';hud();return;}
+if(phase!=='pick')return;pick=dir;phase='run';t=0;open=hi=lo=price;drift=(Math.random()-.5)*.9;upB.disabled=downB.disabled=true;msg.textContent=(dir==='up'?'📈 You called UP':'📉 You called DOWN')+' — candle running…';}
+upB.onclick=()=>choose('up');downB.onclick=()=>choose('down');
+addEventListener('keydown',e=>{if(e.key==='ArrowUp')choose('up');if(e.key==='ArrowDown')choose('down');});
+function settle(){let up=price>=open,win=(up&&pick==='up')||(!up&&pick==='down');candles.push({o:open,c:price,h:hi,l:lo});if(candles.length>10)candles.shift();
+if(win){streak++;let pts=100+streak*25+Math.round(Math.abs(price-open)*10);score+=pts;msg.textContent='🎉 Correct! Candle closed '+(up?'UP 📈':'DOWN 📉')+' +'+pts+' pts';for(let i=0;i<26;i++)parts.push({x:240,y:180,vx:(Math.random()-.5)*9,vy:-Math.random()*7-2,life:40,col:['#22c55e','#fde047','#38bdf8','#f472b6'][i%4]});}
+else{streak=0;msg.textContent='💥 Wrong! Candle closed '+(up?'UP 📈':'DOWN 📉');}
+msg.classList.remove('pop');void msg.offsetWidth;msg.classList.add('pop');
+round++;upB.disabled=downB.disabled=false;
+if(round>10){phase='done';msg.textContent='🏁 Final score: '+score+' — tap UP or DOWN to play again!';}else phase='pick';
+open=hi=lo=price;hud();}
+function draw(){x.clearRect(0,0,480,440);let g=x.createLinearGradient(0,0,0,440);g.addColorStop(0,'#0f172a');g.addColorStop(1,'#020617');x.fillStyle=g;x.fillRect(0,0,480,440);
+x.strokeStyle='#1e293b';x.lineWidth=1;for(let i=1;i<8;i++){x.beginPath();x.moveTo(0,i*55);x.lineTo(480,i*55);x.stroke();}for(let i=1;i<10;i++){x.beginPath();x.moveTo(i*48,0);x.lineTo(i*48,440);x.stroke();}
+let all=candles.concat([{o:open,c:price,h:hi,l:lo}]);let mn=Math.min(...all.map(c=>c.l))-3,mx=Math.max(...all.map(c=>c.h))+3;
+const Y=v=>400-(v-mn)/(mx-mn)*360;
+// open line
+x.strokeStyle='#facc15';x.setLineDash([6,6]);x.beginPath();x.moveTo(0,Y(open));x.lineTo(480,Y(open));x.stroke();x.setLineDash([]);x.fillStyle='#facc15';x.font='bold 13px Arial';x.fillText('OPEN '+open.toFixed(2),8,Y(open)-7);
+all.forEach((c,i)=>{let cx=34+i*44,up=c.c>=c.o,col=up?'#22c55e':'#f43f5e',live=i===all.length-1;
+x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(cx,Y(c.h));x.lineTo(cx,Y(c.l));x.stroke();
+if(live){x.shadowColor=col;x.shadowBlur=18+Math.sin(frame/5)*8;}
+x.fillStyle=col;let top=Y(Math.max(c.o,c.c)),h=Math.max(5,Math.abs(Y(c.o)-Y(c.c)));x.beginPath();x.roundRect(cx-13,top,26,h,4);x.fill();x.shadowBlur=0;
+if(live){x.font='24px Arial';x.textAlign='center';x.fillText(up?'🐂':'🐻',cx,Y(c.h)-14);}});
+parts.forEach(p=>{x.globalAlpha=p.life/40;x.fillStyle=p.col;x.fillRect(p.x,p.y,6,6);});x.globalAlpha=1;
+x.fillStyle=price>=open?'#4ade80':'#fb7185';x.font='900 27px Arial';x.textAlign='right';x.fillText(price.toFixed(2),468,38);
+x.fillStyle='#94a3b8';x.font='14px Arial';x.fillText(phase==='run'?'● LIVE':'○ WAITING',468,60);
+// timer bar
+x.fillStyle='#1e293b';x.beginPath();x.roundRect(20,414,440,12,6);x.fill();let frac=phase==='run'?1-t/10:1;x.fillStyle=frac>.3?'#38bdf8':'#f43f5e';x.beginPath();x.roundRect(20,414,440*frac,12,6);x.fill();}
+let last=performance.now();
+function step(now){frame++;let dt=Math.min(.05,(now-last)/1000);last=now;
+if(phase==='run'){t+=dt;price=Math.max(20,price+drift*dt*3+(Math.random()-.5)*1.15);hi=Math.max(hi,price);lo=Math.min(lo,price);if(Math.random()<.02)drift=(Math.random()-.5)*1.1;if(t>=10)settle();hud();}
+parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.3;p.life--;});parts=parts.filter(p=>p.life>0);
+draw();requestAnimationFrame(step);}
+hud();requestAnimationFrame(step);
+</script></body></html>
