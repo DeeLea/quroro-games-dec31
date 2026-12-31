@@ -40,3 +40,4 @@ hud();requestAnimationFrame(step);
 </script></body></html>
 
 <script type="module">import{CherryMiniApp}from"https://esm.sh/@cherrydotfun/miniapp-sdk@0.1.24?bundle";new CherryMiniApp().init().catch(()=>{});</script>
+<script type="module">import{CherryMiniApp}from"https://esm.sh/@cherrydotfun/miniapp-sdk@0.1.24?bundle";const c=new CherryMiniApp();c.init().then(()=>{if(c.user){let d=document.createElement('div');d.textContent='👤 '+Object.values(c.user).filter(v=>typeof v==='string').join(' · ');d.style.cssText='position:fixed;top:8px;right:8px;background:#000a;color:#fff;padding:5px 11px;border-radius:999px;font:700 12px system-ui;z-index:99;max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';document.body.appendChild(d);}}).catch(()=>{});</script>
