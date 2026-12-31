@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Solana Sprint</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(160deg,#12002e,#3b0764 55%,#042f2e);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}h1{margin:4px 0;font-size:30px;letter-spacing:.5px}.sub{opacity:.85;margin:0 0 10px;text-align:center}#hud{display:flex;gap:10px;margin-bottom:10px}.pill{background:#ffffff22;border:1px solid #ffffff44;padding:6px 14px;border-radius:999px;font-weight:700}canvas{width:min(96vw,480px);height:min(62vh,520px);background:linear-gradient(#1e1b4b,#134e4a);border-radius:20px;box-shadow:0 18px 50px #0008;touch-action:none}button{margin-top:12px;background:linear-gradient(90deg,#9945ff,#14f195);color:#081018;border:0;padding:14px 34px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px #14f19555}button:active{transform:scale(.96)}</style></head><body><h1>🏃 Solana Sprint</h1><p class="sub">Tap, click, or press Space to jump. Time your leaps across the platforms!</p><div id="hud"><span class="pill">📏 <span id="dist">0</span>m</span><span class="pill">🏆 Best <span id="best">0</span>m</span></div><canvas id="c" width="480" height="520"></canvas><button id="btn">▶ Start Sprint</button><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),btn=document.getElementById('btn');
+let run=false,over=false,dist=0,best=+localStorage.ssBest||0,speed=3.2,frame=0;
+document.getElementById('best').textContent=best;
+let p,plats,coins,stars;
+function reset(){dist=0;speed=3.2;frame=0;p={x:90,y:300,vy:0,r:18,jumps:0,rot:0};plats=[{x:0,y:360,w:260},{x:330,y:330,w:170},{x:570,y:370,w:180}];coins=[];stars=Array.from({length:60},()=>({x:Math.random()*480,y:Math.random()*300,s:Math.random()*2+1}));}
+reset();
+function jump(){if(!run||over)return;if(p.jumps<2){p.vy=-11.5;p.jumps++;}}
+function start(){reset();run=true;over=false;btn.textContent='⬆ Jump';}
+btn.onclick=()=>{run&&!over?jump():start()};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();run&&!over?jump():start()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();run&&!over?jump():start()}});
+function end(){over=true;run=false;best=Math.max(best,Math.floor(dist));localStorage.ssBest=best;document.getElementById('best').textContent=best;btn.textContent='🔁 Run Again';}
+function draw(){x.clearRect(0,0,480,520);let g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#2e1065');g.addColorStop(.6,'#0f766e');g.addColorStop(1,'#022c22');x.fillStyle=g;x.fillRect(0,0,480,520);
+let sg=x.createRadialGradient(400,80,5,400,80,70);sg.addColorStop(0,'#fef08a');sg.addColorStop(1,'#f59e0b00');x.fillStyle=sg;x.beginPath();x.arc(400,80,70,0,7);x.fill();x.fillStyle='#fde68a';x.beginPath();x.arc(400,80,30,0,7);x.fill();
+x.fillStyle='#fff';stars.forEach(s=>{let sx=(s.x-frame*.3)%480;if(sx<0)sx+=480;x.globalAlpha=.5+.5*Math.sin(frame/10+s.x);x.fillRect(sx,s.y,s.s,s.s)});x.globalAlpha=1;
+x.fillStyle='#134e4a';for(let i=0;i<5;i++){let mx=((i*160-frame*.6)%700+700)%700-120;x.beginPath();x.moveTo(mx,380);x.lineTo(mx+80,250);x.lineTo(mx+160,380);x.fill();}
+plats.forEach(pl=>{let pg=x.createLinearGradient(pl.x,pl.y,pl.x,pl.y+22);pg.addColorStop(0,'#14f195');pg.addColorStop(1,'#9945ff');x.fillStyle=pg;x.beginPath();x.roundRect(pl.x,pl.y,pl.w,20,9);x.fill();x.fillStyle='#00000055';x.beginPath();x.roundRect(pl.x+8,pl.y+20,pl.w-16,90,8);x.fill();});
+coins.forEach(c=>{x.save();x.translate(c.x,c.y+Math.sin(frame/8+c.x)*4);x.scale(Math.abs(Math.cos(frame/12))*.8+.2,1);x.fillStyle='#fbbf24';x.beginPath();x.arc(0,0,11,0,7);x.fill();x.fillStyle='#92400e';x.font='bold 13px Arial';x.textAlign='center';x.fillText('◎',0,5);x.restore();});
+// runner orb with trail
+for(let i=1;i<6;i++){x.globalAlpha=.16-i*.02;x.fillStyle=i%2?'#9945ff':'#14f195';x.beginPath();x.arc(p.x-i*11,p.y+Math.sin(frame/4-i)*3,p.r-i*2,0,7);x.fill();}x.globalAlpha=1;
+x.save();x.translate(p.x,p.y);x.rotate(p.rot);let rg=x.createLinearGradient(-18,-18,18,18);rg.addColorStop(0,'#14f195');rg.addColorStop(1,'#9945ff');x.fillStyle=rg;x.beginPath();x.arc(0,0,p.r,0,7);x.fill();x.fillStyle='#fff';x.fillRect(-11,-9,22,5);x.fillRect(-11,-1,22,5);x.fillRect(-11,7,22,5);x.restore();
+x.font='26px Arial';x.fillText('🏃',p.x-13,p.y-p.r-6);
+if(!run){x.fillStyle='#00000088';x.fillRect(0,0,480,520);x.fillStyle='#fff';x.textAlign='center';x.font='900 34px Arial';x.fillText(over?'💥 Sprint Over!':'Solana Sprint',240,220);x.font='19px Arial';x.fillText(over?'You ran '+Math.floor(dist)+'m':'Tap to jump — double-tap to flip!',240,262);x.fillText(over?'Tap Run Again to retry':'How far can you go?',240,292);}
+}
+function step(){frame++;if(run&&!over){dist+=speed/18;speed=Math.min(7.5,3.2+dist/220);document.getElementById('dist').textContent=Math.floor(dist);
+p.vy+=.55;p.y+=p.vy;p.rot+=p.jumps? .12:0;
+plats.forEach(pl=>pl.x-=speed);coins.forEach(c=>c.x-=speed);coins=coins.filter(c=>c.x>-30&&!c.got);
+if(plats[plats.length-1].x+plats[plats.length-1].w<560){let last=plats[plats.length-1],gap=70+Math.random()*80+speed*6,w=120+Math.random()*110,y=Math.max(240,Math.min(400,last.y+(Math.random()*110-55)));plats.push({x:last.x+last.w+gap,y,w});if(Math.random()<.75)coins.push({x:last.x+last.w+gap+w/2,y:y-42});}
+plats=plats.filter(pl=>pl.x+pl.w>-40);
+let grounded=false;plats.forEach(pl=>{if(p.x+p.r*.6>pl.x&&p.x-p.r*.6<pl.x+pl.w&&p.y+p.r>=pl.y&&p.y+p.r<=pl.y+24&&p.vy>=0){p.y=pl.y-p.r;p.vy=0;p.jumps=0;p.rot=0;grounded=true;}});
+coins.forEach(c=>{if(Math.hypot(p.x-c.x,p.y-c.y)<32){c.got=true;dist+=5;}});
+if(p.y>560)end();}
+draw();requestAnimationFrame(step);}
+step();
+</script></body></html>
